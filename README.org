@@ -98,6 +98,9 @@
 
    The GUI should not need =sudo=, provided your user session already has the =yeetmouse= group.
 
+   This fork's GUI is a single custom curve: drag its points, double-click to add one, right-click to remove one, then Apply.
+   Run =make test= in =gui/= to check the curve math.
+
 ** Arch
    For Arch based systems, a =PKGBUILD= has been written for seamless integration into pacman.
 

@@ -118,9 +118,11 @@ std::optional<Parameters> ConfigHelper::ImportAny(StreamType &stream, char *lut_
         else if (name == "lut_size")
             params.lutSize = val;
         else if (name == "lut_data") {
+            if (val_str.size() >= MAX_LUT_BUF_LEN)
+                return {};
             strcpy(lut_data, val_str.c_str());
             params.lutSize = DriverHelper::ParseUserLutData(lut_data, params.lutDataX, params.lutDataY,
-                                                             params.lutSize);
+                                                             MAX_LUT_ARRAY_SIZE);
             //DriverHelper::ParseDriverLutData(lut_data, params.LUT_data_x, params.LUT_data_y);
         } else if (name == "cc_data_aggregate") {
             params.customCurve.ImportCustomCurve(val_str);

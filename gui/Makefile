@@ -25,7 +25,7 @@ GLFW_LIBS := $(shell $(PKG_CONFIG) --libs glfw3 2>/dev/null)
 OPENGL_LIBS := -lGL -ldl
 
 # Define the source files
-SOURCES = main.cpp gui.cpp DriverHelper.cpp ImGuiExtensions.cpp FunctionHelper.cpp CustomCurve.cpp ConfigHelper.cpp $(wildcard External/ImGui/*.cpp) $(wildcard gui/lib/*.cpp)
+SOURCES = simple.cpp gui.cpp DriverHelper.cpp ImGuiExtensions.cpp FunctionHelper.cpp CustomCurve.cpp ConfigHelper.cpp $(wildcard External/ImGui/*.cpp) $(wildcard gui/lib/*.cpp)
 
 # Define the object files
 OBJECTS = $(patsubst %.cpp, %.o, $(SOURCES))
@@ -61,7 +61,11 @@ $(TARGET): $(OBJECTS)
 External/ImGui/%.o: External/ImGui/%.cpp
 	$(CXX) $(CXXFLAGS) $(GLFW_CFLAGS) $(OPTIMIZATION_FLAGS) $(IMGUIFLAGS) -c $< -o $@
 
-.PHONY: all check_deps clean clean-all debug
+.PHONY: all check_deps clean clean-all debug test
+
+test: curve_test.o DriverHelper.o ConfigHelper.o CustomCurve.o $(patsubst %.cpp, %.o, $(wildcard External/ImGui/*.cpp))
+	$(CXX) $(OPTIMIZATION_FLAGS) -o curve_test $^ $(GLFW_LIBS) $(OPENGL_LIBS)
+	./curve_test
 
 clean-all: clean
 	rm -rf External/ImGui/*.o
@@ -69,7 +73,7 @@ clean-all: clean
 # Removing the imgui object files is kinda pointless for most cases and it takes a lot of time to rebuild
 clean:
 	rm -rf *.o
-	rm -f $(TARGET)
+	rm -f $(TARGET) curve_test
 
 debug:
 	@echo "Building GUI for debugging..."
