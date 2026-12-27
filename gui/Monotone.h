@@ -1,4 +1,6 @@
 #pragma once
+#include <cmath>
+
 #include "DriverHelper.h"
 
 // Smooth curve through the points that never overshoots them (monotone cubic, Fritsch-Butland),
@@ -53,3 +55,17 @@ inline double LutEval(const double *x, const double *y, int n, double speed) {
     const double dx = x[i] - x[i - 1];
     return dx > 0 ? y[i - 1] + (y[i] - y[i - 1]) * (speed - x[i - 1]) / dx : y[i];
 }
+
+// Direction of back-and-forth swipes, from mouse deltas in screen coordinates (y down, like the driver)
+struct SwipeAxis {
+    double xx = 0, yy = 0, xy = 0;
+
+    void Add(double dx, double dy) {
+        xx += dx * dx;
+        yy += dy * dy;
+        xy += dx * dy;
+    }
+    double Degrees() const { return 0.5 * std::atan2(2 * xy, xx - yy) / DEG2RAD; }
+    // 1 for a straight line, 0 for a circle or no movement
+    double Straightness() const { return xx + yy > 0 ? std::hypot(xx - yy, 2 * xy) / (xx + yy) : 0; }
+};

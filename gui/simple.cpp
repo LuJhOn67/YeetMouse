@@ -27,6 +27,7 @@ static CachedFunction applied_plot;
 static char lut_text[MAX_LUT_BUF_LEN];
 static bool has_driver = false, has_privilege = false;
 static const char *status = "";
+static bool measuring = false; // the cursor is captured while the user swipes
 
 static void Rebuild() {
     cur.accelMode = AccelMode_CustomCurve;
@@ -98,6 +99,61 @@ static void DropFile(GLFWwindow *, int count, const char *paths[]) {
         Import(res.value());
     else
         status = "Not a config file";
+}
+
+static void SetMeasuring(bool on) {
+    measuring = on;
+    glfwSetInputMode(GUI::window, GLFW_CURSOR, on ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+    if (on) // no widget may react to the swipes or the finishing click
+        ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NoMouse;
+    else
+        ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
+}
+
+// Sets the rotation that makes the user's horizontal swipes come out horizontal
+static void Measure() {
+    static SwipeAxis axis;
+    static double last_x = 0, last_y = 0;
+    static int frames = 0;
+
+    if (!measuring) {
+        if (ImGui::Button("Measure by swiping", {-1, 0})) {
+            if (has_driver && applied.asThreshold > 0) {
+                status = "Set angle snap to 0 and Apply first";
+                return;
+            }
+            axis = {};
+            frames = 0;
+            status = "Swipe left and right a few times, then click. Esc cancels";
+            SetMeasuring(true);
+        }
+        return;
+    }
+
+    double x, y;
+    GUI::GetMousePos(&x, &y);
+    // The driver stretched Y by the applied ratio, undo that
+    const double ratio = has_driver && applied.useAnisotropy && applied.ratioYX > 0 ? applied.ratioYX : 1;
+    if (++frames > 2) // capturing the cursor can make it jump
+        axis.Add(x - last_x, (y - last_y) / ratio);
+    last_x = x;
+    last_y = y;
+
+    if (glfwGetKey(GUI::window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+        status = "";
+        SetMeasuring(false);
+    } else if (glfwGetMouseButton(GUI::window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS) {
+        const double angle = axis.Degrees();
+        if (axis.xx + axis.yy < 10000 || axis.Straightness() < 0.8 || std::abs(angle) > 45)
+            status = "Could not tell the direction: swipe further, left and right only";
+        else {
+            // what already runs, minus what is still off. Rounded: the driver can't read "1e-05"
+            const double base = has_driver ? applied.rotation : 0;
+            cur.rotation = (float) (std::round((base - angle) * 10) / 10) + 0.0f; // no "-0.0"
+            status = "Rotation measured (press Apply)";
+        }
+        SetMeasuring(false);
+    }
 }
 
 // Rough input speed (counts/ms) from the cursor, only while it moves over this window
@@ -195,7 +251,9 @@ static void Panel() {
     ImGui::PushItemWidth(120);
     ImGui::DragFloat("Sensitivity", &cur.sens, 0.005f, 0.005f, 5, "%.3f", ImGuiSliderFlags_AlwaysClamp);
     ImGui::DragFloat("Y/X ratio", &cur.ratioYX, 0.005f, 0.005f, 5, "%.3f", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::DragFloat("Rotation (deg)", &cur.rotation, 0.1f, -180, 180, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SliderFloat("Rotation (deg)", &cur.rotation, -45, 45, "%.1f"); // Ctrl+click to type any angle
+    cur.rotation = std::clamp(cur.rotation, -180.f, 180.f);
+    Measure();
 
     if (ImGui::CollapsingHeader("Advanced")) {
         ImGui::DragFloat("Pre-scale", &cur.preScale, 0.005f, 0.01f, 10, "%.3f", ImGuiSliderFlags_AlwaysClamp);

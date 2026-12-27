@@ -59,7 +59,7 @@ bool SetParameterTy(const std::string &param_name, Ty value) {
         if (file.bad())
             return false;
 
-        file << value;
+        file << std::fixed << value; // the driver cannot read "5e-05"
         file.close();
         return true;
     } catch (std::exception &ex) {

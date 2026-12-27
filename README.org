@@ -99,6 +99,7 @@
    The GUI should not need =sudo=, provided your user session already has the =yeetmouse= group.
 
    This fork's GUI is a single custom curve: drag its points, double-click to add one, right-click to remove one, then Apply.
+   =Measure by swiping= sets the sensor rotation from a few horizontal swipes.
    Run =make test= in =gui/= to check the curve math.
 
 ** Arch

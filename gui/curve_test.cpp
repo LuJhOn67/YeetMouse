@@ -62,6 +62,15 @@ int main() {
     std::stringstream huge("sens=1e999\nLUT_size=2\nLUT_data=0,1;5,2;\n");
     assert(std::isnan(ConfigHelper::ImportAny(huge, buf, header, nullptr)->sens)); // used to throw
 
+    // Swipes along a line 6 degrees below horizontal, both directions; a circle has no direction
+    SwipeAxis line, circle;
+    for (int i = -20; i <= 20; i++) {
+        line.Add(i * std::cos(6 * DEG2RAD), i * std::sin(6 * DEG2RAD));
+        circle.Add(std::cos(i * 9 * DEG2RAD), std::sin(i * 9 * DEG2RAD));
+    }
+    assert(std::abs(line.Degrees() - 6) < 0.01 && line.Straightness() > 0.99);
+    assert(circle.Straightness() < 0.1);
+
     puts("OK");
     return 0;
 }
