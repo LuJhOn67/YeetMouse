@@ -40,7 +40,8 @@ static void Rebuild() {
 static bool Load(const Parameters &in) {
     const bool curve = in.accelMode == AccelMode_CustomCurve && in.customCurve.points.size() >= 2 &&
                        in.lutSize >= 2 && in.lutSize <= MAX_LUT_ARRAY_SIZE;
-    const bool small_lut = in.accelMode == AccelMode_Lut && in.lutSize >= 2 && in.lutSize <= MAX_POINTS;
+    const bool small_lut = in.accelMode == AccelMode_Lut && in.lutSize >= 2 && in.lutSize <= MAX_POINTS &&
+                           Spaced(in.lutDataX, in.lutSize);
     if (!curve && !small_lut)
         return false;
     for (const float v: {in.sens, in.ratioYX, in.rotation, in.preScale, in.offset, in.inCap, in.outCap,
@@ -89,7 +90,7 @@ static void Apply(bool persist) {
 }
 
 static void Import(const Parameters &in) {
-    status = Load(in) ? "Imported (press Apply)" : "Import needs a curve file, or a LUT with 16 points at most";
+    status = Load(in) ? "Imported (press Apply)" : "Import needs a curve file, or a LUT with 16 points at most, 0.5 apart";
 }
 
 static void DropFile(GLFWwindow *, int count, const char *paths[]) {
@@ -136,7 +137,7 @@ static void Measure() {
     double x, y;
     GUI::GetMousePos(&x, &y);
     // The driver stretched Y by the applied ratio, undo that
-    const double ratio = has_driver && applied.useAnisotropy && applied.ratioYX > 0 ? applied.ratioYX : 1;
+    const double ratio = has_driver && applied.ratioYX > 0 ? applied.ratioYX : 1;
     if (++frames > 2) // capturing the cursor can make it jump
         axis.Add(x - last_x, (y - last_y) / ratio);
     last_x = x;

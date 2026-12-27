@@ -1,0 +1,9 @@
+#!/bin/busybox sh
+/bin/busybox mount -t proc proc /proc
+/bin/busybox mount -t sysfs sys /sys
+/bin/busybox mount -t devtmpfs dev /dev
+/bin/busybox insmod /hid.ko
+/bin/busybox insmod /yeetmouse.ko && /bin/busybox echo "RESULT module loaded"
+/bin/mouse
+/bin/busybox dmesg | /bin/busybox grep -iE "oops|divide error|BUG:|general protection|Call Trace|RIP: 0010" | /bin/busybox head -8
+/bin/busybox poweroff -f

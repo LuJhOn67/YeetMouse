@@ -71,6 +71,10 @@ int main() {
     assert(std::abs(line.Degrees() - 6) < 0.01 && line.Straightness() > 0.99);
     assert(circle.Straightness() < 0.1);
 
+    // A LUT is only editable as points if no two are nearly on top of each other (a step divides by zero)
+    const double apart[] = {0, 0.5, 20}, step[] = {0, 5, 5};
+    assert(Spaced(apart, 3) && !Spaced(step, 3));
+
     puts("OK");
     return 0;
 }

@@ -1102,6 +1102,18 @@ bool Tests::TestEdgeCases() {
     supervisor.Validate(!TestManager::ValidateConstants()); // rejected, not divided by zero
     supervisor.Validate(FP64_DivPrecise(FP64_1, 0) > 0 && FP64_DivPrecise(-FP64_1, 0) < 0);
 
+    // Too little acceleration for 'Natural': the constants cancel out into huge negative multipliers
+    supervisor.NextTest();
+    for (const float exponent: {2.0f, 8.0f}) {
+        set(AccelMode_Natural, true, 0.00000001f, exponent, 0, 1.5f);
+        supervisor.Validate(!TestManager::ValidateConstants());
+    }
+    set(AccelMode_Natural, true, 0.00009f, 2, 0, 1.5f); // just below the limit
+    supervisor.Validate(!TestManager::ValidateConstants());
+    set(AccelMode_Natural, true, 0.00011f, 2, 0, 1.5f); // just above it the curve is still right
+    supervisor.Validate(TestManager::ValidateConstants() && near(accel_natural(FP64_0_1), 1) &&
+                        near(accel_natural(FP64_FromInt(10)), 1.00055f) && near(accel_natural(FP64_FromInt(150)), 1.0082f));
+
     // A huge multiplier used to wrap around to a negative one
     supervisor.NextTest();
     const FP_LONG past_range = (31ll << FP64_Shift) + FP64_0_5; // 2^31.5 doesn't fit

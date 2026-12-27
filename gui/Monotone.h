@@ -43,6 +43,14 @@ inline int BuildLut(const CustomCurve &c, double *x, double *y) {
     return n + 1;
 }
 
+// A LUT can be edited as points only if no two are closer than the drag limit (a step would divide by zero)
+inline bool Spaced(const double *x, int n) {
+    for (int i = 1; i < n; i++)
+        if (x[i] - x[i - 1] < 0.5)
+            return false;
+    return true;
+}
+
 // What the driver does with a LUT: linear between samples, first value below, last slope above.
 inline double LutEval(const double *x, const double *y, int n, double speed) {
     if (n < 2)

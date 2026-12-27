@@ -7,6 +7,8 @@
 #define EXP_ARG_THRESHOLD 16ll
 // Far above any usable multiplier, low enough that adding to it and scaling a report by it can't wrap
 #define MAX_POW_RESULT (10000ll << FP64_Shift)
+// 0.0001. Below it the two huge terms of the Natural gain curve cancel into huge negative multipliers
+#define MIN_NATURAL_ACCEL 429497ll
 
 static bool synchronous_build_lut(void);
 static bool s_sync_lut_ready = false;
@@ -122,7 +124,7 @@ void update_constants(void) {
         else {
             modesConst.auxiliar_accel = FP64_DivPrecise(g_Acceleration, FP64_Abs(modesConst.exp_sub_1));
             modesConst.auxiliar_constant = FP64_DivPrecise(-modesConst.exp_sub_1, modesConst.auxiliar_accel);
-            if (modesConst.auxiliar_accel == 0) {
+            if (modesConst.auxiliar_accel < MIN_NATURAL_ACCEL) {
                 printk("YeetMouse: Error: Acceleration is too small for the 'Natural' mode.\n");
                 g_AccelerationMode = AccelMode_Current;
             }
