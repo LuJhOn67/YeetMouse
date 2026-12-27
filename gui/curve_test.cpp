@@ -59,6 +59,9 @@ int main() {
     CustomCurve reread;
     assert(reread.ImportCustomCurve(full.ExportCustomCurve()) && reread.points.size() == 16);
 
+    std::stringstream huge("sens=1e999\nLUT_size=2\nLUT_data=0,1;5,2;\n");
+    assert(std::isnan(ConfigHelper::ImportAny(huge, buf, header, nullptr)->sens)); // used to throw
+
     puts("OK");
     return 0;
 }

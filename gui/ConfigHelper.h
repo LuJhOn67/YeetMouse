@@ -55,7 +55,7 @@ std::optional<Parameters> ConfigHelper::ImportAny(StreamType &stream, char *lut_
                     val_str = part;
                     try {
                         val = std::stod(val_str);
-                    } catch (std::invalid_argument &_) {
+                    } catch (std::logic_error &_) {
                         val = NAN;
                     }
                 } else
@@ -68,7 +68,7 @@ std::optional<Parameters> ConfigHelper::ImportAny(StreamType &stream, char *lut_
                 if (!val_str.empty()) {
                     try {
                         val = std::stod(val_str);
-                    } catch (std::invalid_argument &_) {
+                    } catch (std::logic_error &_) {
                         val = NAN;
                     }
                 }

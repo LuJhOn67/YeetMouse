@@ -41,6 +41,10 @@ static bool Load(const Parameters &in) {
     const bool small_lut = in.accelMode == AccelMode_Lut && in.lutSize >= 2 && in.lutSize <= MAX_POINTS;
     if (!curve && !small_lut)
         return false;
+    for (const float v: {in.sens, in.ratioYX, in.rotation, in.preScale, in.offset, in.inCap, in.outCap,
+                         in.asThreshold, in.asAngle})
+        if (!std::isfinite(v))
+            return false;
 
     cur = in;
     cur.useAnisotropy = true; // always write ratioYX as shown
@@ -61,6 +65,12 @@ static void SetApplied(const Parameters &p) {
 
 static void Apply(bool persist) {
     Parameters out = cur;
+    CachedFunction check(PLOT_X_RANGE / PLOT_POINTS, &out);
+    check.PreCacheFunc();
+    if (!check.isValid) {
+        status = "Not applied: the curve is not valid";
+        return;
+    }
     if (!out.SaveAll(!persist)) {
         status = "Could not write the driver settings";
         return;

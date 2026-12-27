@@ -322,6 +322,7 @@ namespace DriverHelper {
         params.accelMode = static_cast<AccelMode>(accelMode);
         res &= GetParameterB("UseSmoothing", params.useSmoothing);
         res &= GetParameterI("LutSize", params.lutSize);
+        params.lutSize = std::clamp(params.lutSize, 0, MAX_LUT_ARRAY_SIZE); // the plot indexes the LUT with it
         res &= GetParameterF("RotationAngle", params.rotation);
         params.rotation /= DEG2RAD;
         res &= GetParameterF("AngleSnap_Threshold", params.asThreshold);
