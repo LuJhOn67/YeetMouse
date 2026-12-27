@@ -19,6 +19,7 @@
    curl -LO https://raw.githubusercontent.com/LuJhOn67/YeetMouse/master/install-yeetmouse.sh
    bash install-yeetmouse.sh
    #+end_src
+   At the end it offers the "soujis viper" settings (=presets/soujis-viper.conf=).
 
    The easiest way to install YeetMouse is to use the provided =./install.sh= script:
    #+begin_src sh

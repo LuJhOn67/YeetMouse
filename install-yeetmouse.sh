@@ -55,5 +55,17 @@ grep -qs MIN_NATURAL_ACCEL /usr/src/yeetmouse-driver-*/driver/accel_modes.c || d
 [[ -d /sys/module/yeetmouse ]] || die "the driver is installed but not loaded: reboot and check 'lsmod | grep yeetmouse'"
 [[ -x /usr/bin/yeetmouse ]] || die "the driver works but the window program did not build: send the output above"
 
+step "Optional: soujis viper"
+echo "Razer Viper V3 Pro curve (1.1x below 16 counts/ms, 2.2x above 20) and 6 degrees rotation."
+echo "In Synapse, turn Dynamic Sensitivity and Rotation off first, or the mouse may do both twice."
+read -r -p "Apply these settings? [y/N] " answer || answer=n
+if [[ $answer == [yY]* ]]; then
+    # /etc/yeetmouse.conf is what gets applied at every boot
+    sudo cp "$DIR/presets/soujis-viper.conf" /etc/yeetmouse.conf
+    sudo /usr/bin/yeetmousectl apply /etc/yeetmouse.conf
+    [[ $(sudo cat /sys/module/yeetmouse/parameters/AccelerationMode) == 9 ]] || die "the settings did not reach the driver"
+    echo "soujis viper applied."
+fi
+
 echo
 echo "Done. Reboot, then open YeetMouse: it has a 'Measure by swiping' button."
