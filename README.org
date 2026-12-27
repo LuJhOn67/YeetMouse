@@ -14,6 +14,12 @@
    + The installation script should be run as a *regular user* and will use =sudo= internally when needed.
 
 *** Installation
+   This fork, on Arch or CachyOS (removes any installed YeetMouse first, keeps =/etc/yeetmouse.conf=):
+   #+begin_src sh
+   curl -LO https://raw.githubusercontent.com/LuJhOn67/YeetMouse/master/install-yeetmouse.sh
+   bash install-yeetmouse.sh
+   #+end_src
+
    The easiest way to install YeetMouse is to use the provided =./install.sh= script:
    #+begin_src sh
    git clone https://github.com/AndyFilter/YeetMouse.git
