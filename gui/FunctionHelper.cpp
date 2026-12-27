@@ -336,7 +336,8 @@ float CachedFunction::EvalFuncAt(float x) const {
         }
     }
 
-    return ((params->outCap > 0) ? fminf(val, params->outCap) : val) * params->sens;
+    val *= params->sens; // same order as the driver: the cap applies to the result
+    return (params->outCap > 0) ? fminf(val, params->outCap) : val;
 }
 
 void CachedFunction::PreCacheConstants() {

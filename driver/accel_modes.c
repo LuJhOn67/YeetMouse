@@ -5,6 +5,8 @@
 #include "FixedMath/FixedUtil.h"
 
 #define EXP_ARG_THRESHOLD 16ll
+// Far above any usable multiplier, low enough that adding to it and scaling a report by it can't wrap
+#define MAX_POW_RESULT (10000ll << FP64_Shift)
 
 static bool synchronous_build_lut(void);
 static bool s_sync_lut_ready = false;
@@ -120,6 +122,10 @@ void update_constants(void) {
         else {
             modesConst.auxiliar_accel = FP64_DivPrecise(g_Acceleration, FP64_Abs(modesConst.exp_sub_1));
             modesConst.auxiliar_constant = FP64_DivPrecise(-modesConst.exp_sub_1, modesConst.auxiliar_accel);
+            if (modesConst.auxiliar_accel == 0) {
+                printk("YeetMouse: Error: Acceleration is too small for the 'Natural' mode.\n");
+                g_AccelerationMode = AccelMode_Current;
+            }
         }
     }
 
@@ -287,8 +293,8 @@ static struct {
 static FP_LONG synchronous_legacy(FP_LONG x) {
     if (modesConst.useClamp) {
         FP_LONG L = FP64_Mul(modesConst.gammaConst, FP64_Sub(FP64_Log(x), modesConst.logSync));
-        if (L < FP64_1) return modesConst.minSens;
-        if (L > -FP64_1) return modesConst.maxSens;
+        if (L < -FP64_1) return modesConst.minSens;
+        if (L > FP64_1) return modesConst.maxSens;
         return FP64_Exp(FP64_Mul(L, modesConst.logMot));
     }
 
@@ -403,6 +409,11 @@ FP_LONG accel_linear(FP_LONG speed) {
     return FP64_Add(FP64_1, speed);
 }
 
+static FP_LONG capped_pow(FP_LONG base, FP_LONG exponent) {
+    FP_LONG result = FP64_PowFast(base, exponent);
+    return result > MAX_POW_RESULT ? MAX_POW_RESULT : result;
+}
+
 FP_LONG accel_power(FP_LONG speed) {
     if (speed <= modesConst.offset_x)
         speed = g_Midpoint;
@@ -410,9 +421,9 @@ FP_LONG accel_power(FP_LONG speed) {
         if (g_UseSmoothing) {
             if (speed < modesConst.cap_x) {
                 if (modesConst.power_constant == 0)
-                    speed = FP64_PowFast(FP64_Mul(speed, g_Acceleration), g_Exponent);
+                    speed = capped_pow(FP64_Mul(speed, g_Acceleration), g_Exponent);
                 else
-                    speed = FP64_Add(FP64_PowFast(FP64_Mul(speed, g_Acceleration), g_Exponent), FP64_DivPrecise(modesConst.power_constant, speed));
+                    speed = FP64_Add(capped_pow(FP64_Mul(speed, g_Acceleration), g_Exponent), FP64_DivPrecise(modesConst.power_constant, speed));
             } else {
                 if (modesConst.cap_x == FP64_FromInt(0)) {
                     speed = modesConst.cap_y;
@@ -422,9 +433,9 @@ FP_LONG accel_power(FP_LONG speed) {
             }
         } else {
             if (modesConst.power_constant == 0)
-                speed = FP64_PowFast(FP64_Mul(speed, g_Acceleration), g_Exponent);
+                speed = capped_pow(FP64_Mul(speed, g_Acceleration), g_Exponent);
             else
-                speed = FP64_Add(FP64_PowFast(FP64_Mul(speed, g_Acceleration), g_Exponent), FP64_DivPrecise(modesConst.power_constant, speed));
+                speed = FP64_Add(capped_pow(FP64_Mul(speed, g_Acceleration), g_Exponent), FP64_DivPrecise(modesConst.power_constant, speed));
         }
     }
     return speed;
@@ -440,7 +451,7 @@ FP_LONG accel_classic(FP_LONG speed) {
     // FIXED-POINT:
     FP_LONG accel_classic_result = speed;
     accel_classic_result = FP64_Mul(accel_classic_result, g_Acceleration);
-    accel_classic_result = FP64_PowFast(accel_classic_result, modesConst.exp_sub_1);
+    accel_classic_result = capped_pow(accel_classic_result, modesConst.exp_sub_1);
 
     // if Use Smooth Cap is on, we proceed to calculate the transition
     // point and the function that provides the smooth cap

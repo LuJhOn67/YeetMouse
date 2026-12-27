@@ -382,6 +382,12 @@ static inline FP_LONG Div128_64(FP_LONG u1, FP_LONG u0, FP_LONG v) {
 /// Divides two FP values.
 /// </summary>
 static inline FP_LONG FP64_DivPrecise(FP_LONG arg_a, FP_LONG arg_b) {
+    // A quotient that doesn't fit (or b = 0) is a CPU divide fault, which oopses the kernel: saturate instead
+    const FP_ULONG mag_a = arg_a < 0 ? -(FP_ULONG) arg_a : (FP_ULONG) arg_a;
+    const FP_ULONG mag_b = arg_b < 0 ? -(FP_ULONG) arg_b : (FP_ULONG) arg_b;
+    if ((mag_a >> 31) >= mag_b)
+        return (arg_a ^ arg_b) < 0 ? -0x7fffffffffffffffll : 0x7fffffffffffffffll;
+
 #ifdef __SIZEOF_INT128__
     return Div128_64(arg_a >> FP64_Shift, arg_a << FP64_Shift, arg_b);
     //return (FP_LONG)(((__int128)arg_a << FP64_Shift) / (__int128)arg_b);
@@ -823,7 +829,7 @@ static inline FP_LONG FP64_RcpFastest(FP_LONG x) {
 /// </summary>
 static inline FP_LONG FP64_Exp2(FP_LONG x) {
     // Handle values that would under or overflow.
-    if (x >= 32 * One) return MaxValue;
+    if (x >= 31 * One) return MaxValue; // 2^31 is already past the s32.32 range
     if (x <= -32 * One) return 0;
 
     // Compute exp2 for fractional part.
@@ -840,7 +846,7 @@ static inline FP_LONG FP64_Exp2(FP_LONG x) {
 /// </summary>
 static inline FP_LONG FP64_Exp2Fast(FP_LONG x) {
     // Handle values that would under or overflow.
-    if (x >= 32 * One) return MaxValue;
+    if (x >= 31 * One) return MaxValue; // 2^31 is already past the s32.32 range
     if (x <= -32 * One) return 0;
 
     // Compute exp2 for fractional part.
@@ -857,7 +863,7 @@ static inline FP_LONG FP64_Exp2Fast(FP_LONG x) {
 /// </summary>
 static inline FP_LONG Exp2Fastest(FP_LONG x) {
     // Handle values that would under or overflow.
-    if (x >= 32 * One) return MaxValue;
+    if (x >= 31 * One) return MaxValue; // 2^31 is already past the s32.32 range
     if (x <= -32 * One) return 0;
 
     // Compute exp2 for fractional part.

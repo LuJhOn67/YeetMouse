@@ -46,6 +46,9 @@ public:
 
     static bool TestFixedPointArithmetic();
 
+    /// Parameter sets from upstream issue #114 that faulted, wrapped around or disagreed with the GUI
+    static bool TestEdgeCases();
+
 private:
     //static CachedFunction functions[AccelMode_Count];
 

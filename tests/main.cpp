@@ -18,6 +18,7 @@ int main() {
     }
 
     bool arithmetic_test = Tests::TestFixedPointArithmetic();
+    arithmetic_test &= Tests::TestEdgeCases();
 
     if (bad_sum == 0 && arithmetic_test) {
         printf(GREEN"All tests passed!\n\n" RESET);

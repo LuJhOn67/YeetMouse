@@ -23,6 +23,7 @@ constexpr float MIN_RATIO = 0.01f;
 
 static Parameters cur;          // what the screen shows
 static Parameters applied;      // what the driver runs
+static Parameters shape;        // applied without the global scaling, to compare with the drawn curve
 static CachedFunction applied_plot;
 static char lut_text[MAX_LUT_BUF_LEN];
 static bool has_driver = false, has_privilege = false;
@@ -59,8 +60,10 @@ static bool Load(const Parameters &in) {
 }
 
 static void SetApplied(const Parameters &p) {
-    applied = p;
-    applied_plot = CachedFunction(PLOT_X_RANGE / PLOT_POINTS, &applied);
+    applied = shape = p;
+    shape.sens = shape.preScale = 1;
+    shape.outCap = shape.inCap = shape.offset = 0;
+    applied_plot = CachedFunction(PLOT_X_RANGE / PLOT_POINTS, &shape);
     applied_plot.PreCacheFunc();
 }
 
@@ -172,7 +175,7 @@ static double MouseSpeed() {
     last_y = y;
 
     if (has_driver) // undo the applied acceleration
-        speed /= std::max(0.05, (double) applied_plot.EvalFuncAt((float) speed));
+        speed /= std::max(0.05, (double) applied_plot.EvalFuncAt((float) speed) * applied.sens);
     smooth = smooth * 0.75 + speed * 0.25;
     return smooth;
 }

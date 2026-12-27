@@ -1074,3 +1074,60 @@ bool Tests::IsCloseEnoughRelative(FP_LONG value1, float value2, float tolerance)
 float Tests::lerp(float a, float b, float t) {
     return a + t * (b - a);
 }
+
+bool Tests::TestEdgeCases() {
+    TestSupervisor supervisor{"Edge cases"};
+    const auto set = [](AccelMode mode, bool gain, float accel, float exponent, float midpoint, float motivity) {
+        TestManager::SetAccelMode(mode);
+        TestManager::SetUseSmoothing(gain);
+        TestManager::SetAcceleration(accel);
+        TestManager::SetExponent(exponent);
+        TestManager::SetMidpoint(midpoint);
+        TestManager::SetMotivity(motivity);
+        TestManager::UpdateModesConstants();
+    };
+    const auto near = [](FP_LONG v, float expected) { return std::abs(FP64_ToFloat(v) - expected) < 0.02f; };
+
+    // These ended in a divide fault (a kernel oops): a cap or offset too far away to represent
+    supervisor.NextTest();
+    set(AccelMode_Power, true, 0.5f, 0.05f, 0, 3);
+    supervisor.Validate(near(accel_power(FP64_FromInt(10)), 1.0838f)); // (10 * 0.5)^0.05
+    set(AccelMode_Power, false, 0.9f, 0.05f, 4, 1.5f);
+    supervisor.Validate(near(accel_power(FP64_FromInt(10)), 4)); // still below the offset
+    set(AccelMode_Classic, true, 0.001f, 1.01f, 5, 1.5f);
+    supervisor.Validate(near(accel_classic(FP64_FromInt(10)), 1.955f)); // 1 + (10 * 0.001)^0.01
+    set(AccelMode_Linear, true, 0.000000002f, 0, 10, 1.5f);
+    supervisor.Validate(near(accel_linear(FP64_FromInt(10)), 1)); // the cap is never reached
+    set(AccelMode_Natural, false, 0.000000001f, 8, 0, 1.5f);
+    supervisor.Validate(!TestManager::ValidateConstants()); // rejected, not divided by zero
+    supervisor.Validate(FP64_DivPrecise(FP64_1, 0) > 0 && FP64_DivPrecise(-FP64_1, 0) < 0);
+
+    // A huge multiplier used to wrap around to a negative one
+    supervisor.NextTest();
+    const FP_LONG past_range = (31ll << FP64_Shift) + FP64_0_5; // 2^31.5 doesn't fit
+    supervisor.Validate(FP64_Exp2(past_range) > 0 && FP64_Exp2Fast(past_range) > 0 && Exp2Fastest(past_range) > 0);
+    set(AccelMode_Power, false, 2.91f, 0.1575f, 37.28f, 1.5f);
+    supervisor.Validate(accel_power(FP64_FromInt(10)) > 0);
+    set(AccelMode_Classic, false, 1.6f, 4.95f, 0, 1.5f);
+    supervisor.Validate(accel_classic(FP64_FromInt(150)) > FP64_1000);
+    set(AccelMode_Power, false, 10, 5, 0, 1.5f);
+    supervisor.Validate(accel_power(FP64_FromInt(500)) > FP64_1000);
+
+    // Sharp synchronous was a plain step: sync speed 5, gamma 1, motivity 1.5
+    supervisor.NextTest();
+    set(AccelMode_Synchronous, false, 5, 1, 0, 1.5f);
+    supervisor.Validate(near(accel_synchronous(FP64_FromInt(5)), 1));
+    supervisor.Validate(near(accel_synchronous(FP64_FromInt(100)), 1.5f));
+    supervisor.Validate(near(accel_synchronous(FP64_0_1), 1 / 1.5f));
+
+    // The GUI preview must cap after sensitivity, like the driver: min(3, 3 * 2)
+    supervisor.NextTest();
+    set(AccelMode_Linear, false, 0.1f, 0, 0, 1.5f);
+    TestManager::SetSensitivity(2.0f);
+    TestManager::SetOutCap(3.0f);
+    supervisor.Validate(std::abs(TestManager::EvalFloatFunc(20) - 3) < 0.001f);
+    TestManager::SetSensitivity(1.0f);
+    TestManager::SetOutCap(0.0f);
+
+    return supervisor.GetResult();
+}
