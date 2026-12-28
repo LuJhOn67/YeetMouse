@@ -1,3 +1,43 @@
+* هذه النسخة (This fork)
+  نسخة معدلة من [[https://github.com/AndyFilter/YeetMouse][YeetMouse]].
+
+** التنزيل (Arch و CachyOS)
+   السكربت يشيل أي YeetMouse منزل، وينزل هذه النسخة، ويبقي =/etc/yeetmouse.conf=. شغله بدون =sudo= وبعدها أعد التشغيل:
+   #+begin_src sh
+   curl -LO https://raw.githubusercontent.com/LuJhOn67/YeetMouse/master/install-yeetmouse.sh
+   bash install-yeetmouse.sh
+   #+end_src
+
+** شنو الجديد
+   + برنامج بسيط بدل الأصلي: كيرف واحد تسحب نقاطه، نقرتين تضيف نقطة، وكليك يمين يشيلها، وبعدها =Apply=.
+   + زر =Measure by swiping=: تسحب الماوس يمين ويسار ويحسب دوران السنسر.
+   + تصليحات بالـ driver: رجفة المؤشر مع الدوران، والقفزة بعد توقف الماوس ([[https://github.com/AndyFilter/YeetMouse/pull/116][#116]] من rainac1)، وانهيار الـ kernel والأرقام السالبة ([[https://github.com/AndyFilter/YeetMouse/issues/114][#114]]).
+
+** soujis viper (اختياري)
+   يسألك السكربت بالآخر إذا تريد هذه الإعدادات لماوس Razer Viper V3 Pro (الملف =presets/soujis-viper.conf=):
+   | السرعة (count/ms) | 0     | 16.6 | 20.35 | 60.25 | 98.5  |
+   | الـ ratio         | 1.115 | 1.13 | 2.215 | 2.22  | 2.215 |
+
+   الدوران 6 درجات. إذا كنت جاي من Razer Synapse فطفي =Dynamic Sensitivity= و =Rotation= منه أولاً، وخلي الـ DPI نفسه.
+
+   *ملاحظة:* مفحوص بأجهزة وهمية فقط، وما مجرب بعد على ماوس حقيقي ولا على CachyOS.
+
+** English
+   A modified [[https://github.com/AndyFilter/YeetMouse][YeetMouse]].
+
+   Install on Arch or CachyOS with the two commands above. The script removes any installed YeetMouse first, keeps
+   =/etc/yeetmouse.conf=, and at the end offers the "soujis viper" settings: the Razer Viper V3 Pro curve in the table
+   above and 6 degrees of rotation. Coming from Razer Synapse, turn Dynamic Sensitivity and Rotation off there first and
+   keep the same DPI.
+
+   + A simple GUI replaces the original one: one curve, drag its points, double-click to add, right-click to remove, then Apply.
+   + =Measure by swiping= sets the sensor rotation from a few horizontal swipes.
+   + Driver fixes: cursor jitter with rotation and a jump after a pause (upstream pull request #116 by rainac1), a kernel
+     oops and negative multipliers (upstream issue #114).
+   + Tests: =make test= in =gui/=, the CMake suite in =tests/=, and =tests/vm/run.sh= for the driver in a VM.
+
+   Tested with fake drivers and a VM only, not yet with a real mouse or on CachyOS.
+
 * Description
   *YeetMouse* is a kernel module that allows for fast and customizable mouse acceleration.
   I created *YeetMouse* to build upon the great work of /Klaus Zipfel's/ *[[https://github.com/systemofapwne/leetmouse][LeetMouse]]* and add features such as =Jump= (at first it was mostly it, the Jump acceleration mode).
@@ -14,13 +54,6 @@
    + The installation script should be run as a *regular user* and will use =sudo= internally when needed.
 
 *** Installation
-   This fork, on Arch or CachyOS (removes any installed YeetMouse first, keeps =/etc/yeetmouse.conf=):
-   #+begin_src sh
-   curl -LO https://raw.githubusercontent.com/LuJhOn67/YeetMouse/master/install-yeetmouse.sh
-   bash install-yeetmouse.sh
-   #+end_src
-   At the end it offers the "soujis viper" settings (=presets/soujis-viper.conf=).
-
    The easiest way to install YeetMouse is to use the provided =./install.sh= script:
    #+begin_src sh
    git clone https://github.com/AndyFilter/YeetMouse.git
@@ -104,10 +137,6 @@
    #+end_src
 
    The GUI should not need =sudo=, provided your user session already has the =yeetmouse= group.
-
-   This fork's GUI is a single custom curve: drag its points, double-click to add one, right-click to remove one, then Apply.
-   =Measure by swiping= sets the sensor rotation from a few horizontal swipes.
-   Run =make test= in =gui/= to check the curve math.
 
 ** Arch
    For Arch based systems, a =PKGBUILD= has been written for seamless integration into pacman.
